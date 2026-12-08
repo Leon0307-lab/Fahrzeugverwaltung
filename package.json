@@ -1,0 +1,1 @@
+{"name":"fahrzeugverwaltung","private":true,"type":"module","scripts":{"test":"node --test tests/*.test.mjs && node tests/make-pdfs.mjs tests/out && python3 tests/check_pdfs.py tests/out","e2e":"node tests/e2e.cjs"}}

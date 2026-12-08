@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; connect-src 'self' blob: https://*.googleapis.com https://*.firebaseio.com https://www.gstatic.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-src https://*.firebaseapp.com; object-src 'none'; base-uri 'none'">
+  <title>Fahrzeugverwaltung</title>
+  <link rel="icon" href="assets/logo.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header id="kopf" hidden>
+    <a href="#/" class="marke"><img src="assets/logo.png" alt="Avdija IT &amp; Digitalservice"></a>
+    <nav id="nav"></nav>
+  </header>
+  <main id="app"><p class="laedt">Wird geladen …</p></main>
+  <div id="meldung" role="status" aria-live="polite"></div>
+  <script src="vendor/pdf-lib.min.js"></script>
+  <script type="module" src="js/ui/app.js"></script>
+</body>
+</html>

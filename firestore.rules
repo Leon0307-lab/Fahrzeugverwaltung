@@ -1,0 +1,72 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function angemeldet() { return request.auth != null; }
+    function rolle() {
+      return angemeldet() && exists(/databases/$(database)/documents/benutzer/$(request.auth.uid))
+        ? get(/databases/$(database)/documents/benutzer/$(request.auth.uid)).data.rolle : 'keine';
+    }
+    function admin() { return rolle() == 'admin'; }
+    function schreiber() { return rolle() in ['admin', 'mitarbeiter']; }
+    function mitglied() { return rolle() in ['admin', 'mitarbeiter', 'leser']; }
+
+    // Nummer muss zum Zählerstand derselben Transaktion passen
+    function nummerGueltig(id) {
+      return request.resource.data.nummer == id
+        && id.matches(request.resource.data.zaehlerId + '-[0-9]{4,}')
+        && getAfter(/databases/$(database)/documents/zaehler/$(request.resource.data.zaehlerId)).data.wert
+           == request.resource.data.laufnr;
+    }
+    function nummerUnveraendert() { return request.resource.data.nummer == resource.data.nummer; }
+
+    match /benutzer/{uid} {
+      allow read: if admin() || (angemeldet() && request.auth.uid == uid);
+      allow write: if admin();
+    }
+    match /anfragen/{uid} {
+      allow create, update: if angemeldet() && request.auth.uid == uid;
+      allow read: if admin() || (angemeldet() && request.auth.uid == uid);
+      allow delete: if admin();
+    }
+    match /zaehler/{id} {
+      allow read: if mitglied();
+      allow create: if admin() || (schreiber() && request.resource.data.wert == 1);
+      allow update: if admin() || (schreiber() && request.resource.data.wert == resource.data.wert + 1);
+      allow delete: if admin();
+    }
+    match /auftraege/{id} {
+      allow read: if mitglied();
+      allow create: if admin() || (schreiber() && nummerGueltig(id));
+      allow update: if schreiber() && nummerUnveraendert();
+      allow delete: if admin();
+    }
+    match /schaeden/{id} {
+      allow read: if mitglied();
+      allow create: if admin() || (schreiber() && nummerGueltig(id));
+      allow update: if schreiber() && nummerUnveraendert();
+      allow delete: if admin();
+    }
+    // Abgeschlossene (unterschriebene) Protokolle sind unveränderlich
+    match /protokolle/{id} {
+      allow read: if mitglied();
+      allow create: if admin() || (schreiber() && nummerGueltig(id));
+      allow update: if schreiber() && nummerUnveraendert() && resource.data.abgeschlossen != true;
+      allow delete: if admin();
+    }
+    match /fahrzeuge/{id} { allow read: if mitglied(); allow create, update: if schreiber(); allow delete: if admin(); }
+    match /fotos/{id}     { allow read: if mitglied(); allow create, update: if schreiber(); allow delete: if admin(); }
+    match /dokumente/{id} { allow read: if mitglied(); allow create, update: if schreiber(); allow delete: if admin(); }
+    match /wartungen/{id} { allow read: if mitglied(); allow create, update: if schreiber(); allow delete: if admin(); }
+    match /einstellungen/{id} { allow read: if mitglied(); allow write: if admin(); }
+
+    // Dateiinhalte: einmal geschrieben, nie überschrieben (Originale bleiben unverändert)
+    match /dateien/{id} {
+      allow read: if mitglied(); allow create: if schreiber(); allow update, delete: if admin();
+      match /teile/{teil} { allow read: if mitglied(); allow create: if schreiber(); allow update, delete: if admin(); }
+    }
+    match /protokollbuch/{id} {
+      allow read: if admin();
+      allow create: if schreiber() && request.resource.data.uid == request.auth.uid;
+    }
+  }
+}
